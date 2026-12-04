@@ -17,6 +17,10 @@
     <WindowsPackageType Condition="'$(TrPackaged)' == 'true'">MSIX</WindowsPackageType>
     <WindowsPackageType Condition="'$(TrPackaged)' != 'true'">None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <!-- The Store has no .NET framework package to pull in, so a framework-dependent
+         MSIX only launches where the .NET 10 runtime happens to be installed; elsewhere
+         it shows "You must install or update .NET". Bundle the runtime in the package. -->
+    <SelfContained Condition="'$(TrPackaged)' == 'true'">true</SelfContained>
     <EnableMsixTooling>true</EnableMsixTooling>
     <Platforms>x64</Platforms>
 
