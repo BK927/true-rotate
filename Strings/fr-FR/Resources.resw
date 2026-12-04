@@ -222,6 +222,12 @@
   <data name="BalloonFightingText" xml:space="preserve">
     <value>Impossible de maintenir l'orientation — l'écran revient sans cesse à l'état précédent. La réapplication automatique est suspendue. Déclenchez une rotation ou redémarrez l'application pour la réactiver.</value>
   </data>
+  <data name="BalloonCrashedTitle" xml:space="preserve">
+    <value>TrueRotate — arrêt inattendu</value>
+  </data>
+  <data name="BalloonCrashedText" xml:space="preserve">
+    <value>TrueRotate s'est arrêté de manière inattendue la dernière fois. Cliquez ici pour ouvrir les paramètres, puis utilisez « Copier le diagnostic » dans « Signaler un problème » et joignez-le à votre signalement.</value>
+  </data>
   <data name="BalloonReapplyFailedTitle" xml:space="preserve">
     <value>TrueRotate — échec de la réapplication</value>
   </data>

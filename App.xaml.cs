@@ -40,6 +40,28 @@ public partial class App : Application
         _tray.RegisterHotkeys();
 
         reapply.CheckAtStartup();
+        _ = NotifyIfPreviousRunCrashedAsync();
+    }
+
+    // ── Previous-run crash notice ─────────────────────────────────────────────
+
+    /// <summary>
+    /// If Windows recorded a TrueRotate crash or hang since the last launch, say so and
+    /// let a click open Settings, where "Copy diagnostics" includes the crash record.
+    /// </summary>
+    private async Task NotifyIfPreviousRunCrashedAsync()
+    {
+        try
+        {
+            var crash = await Task.Run(CrashHistory.SinceLastLaunch);   // event log query: off the UI thread
+            if (crash is null) return;
+            Log.Warn($"Previous run ended unexpectedly: {crash.Source} {crash.EventId} at {crash.TimeUtc:o}");
+            _tray?.ShowBalloon(L.Get("BalloonCrashedTitle"), L.Get("BalloonCrashedText"), OnOpenSettings);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Previous-run crash check failed", ex);
+        }
     }
 
     // ── Hotkey dispatch ───────────────────────────────────────────────────────

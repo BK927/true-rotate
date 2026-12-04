@@ -222,6 +222,12 @@
   <data name="BalloonFightingText" xml:space="preserve">
     <value>방향을 유지할 수 없습니다 — 디스플레이가 계속 초기화됩니다. 자동 재적용이 일시 중지되었습니다. 회전을 실행하거나 앱을 다시 시작하여 재활성화하세요.</value>
   </data>
+  <data name="BalloonCrashedTitle" xml:space="preserve">
+    <value>TrueRotate — 비정상 종료</value>
+  </data>
+  <data name="BalloonCrashedText" xml:space="preserve">
+    <value>지난번에 TrueRotate가 비정상적으로 종료되었습니다. 여기를 클릭해 설정을 연 뒤, “문제 신고”의 “진단 정보 복사”로 복사한 내용을 신고와 함께 보내 주세요.</value>
+  </data>
   <data name="BalloonReapplyFailedTitle" xml:space="preserve">
     <value>TrueRotate — 재적용 실패</value>
   </data>

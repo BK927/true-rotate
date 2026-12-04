@@ -239,6 +239,12 @@
   <data name="BalloonFightingText" xml:space="preserve">
     <value>Couldn't hold orientation — the display keeps reverting. Auto-reapply is paused. Trigger a rotation or restart the app to re-enable.</value>
   </data>
+  <data name="BalloonCrashedTitle" xml:space="preserve">
+    <value>TrueRotate — stopped unexpectedly</value>
+  </data>
+  <data name="BalloonCrashedText" xml:space="preserve">
+    <value>TrueRotate closed unexpectedly last time. Click here to open Settings, then use “Copy diagnostics” under “Report a problem” and send it with your report.</value>
+  </data>
   <data name="BalloonReapplyFailedTitle" xml:space="preserve">
     <value>TrueRotate — reapply failed</value>
   </data>

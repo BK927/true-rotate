@@ -222,6 +222,12 @@
   <data name="BalloonFightingText" xml:space="preserve">
     <value>No se pudo mantener la orientación — la pantalla sigue revirtiendo. La reaplicación automática está en pausa. Activa una rotación o reinicia la aplicación para volver a habilitarla.</value>
   </data>
+  <data name="BalloonCrashedTitle" xml:space="preserve">
+    <value>TrueRotate — cierre inesperado</value>
+  </data>
+  <data name="BalloonCrashedText" xml:space="preserve">
+    <value>TrueRotate se cerró de forma inesperada la última vez. Haz clic aquí para abrir la configuración y usa «Copiar diagnóstico» en «Informar de un problema» para adjuntarlo a tu informe.</value>
+  </data>
   <data name="BalloonReapplyFailedTitle" xml:space="preserve">
     <value>TrueRotate — error al reaplicar</value>
   </data>

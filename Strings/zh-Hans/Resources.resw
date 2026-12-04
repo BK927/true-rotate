@@ -222,6 +222,12 @@
   <data name="BalloonFightingText" xml:space="preserve">
     <value>无法保持方向 — 显示器持续复原。自动重新应用已暂停。请触发旋转或重启应用以重新启用。</value>
   </data>
+  <data name="BalloonCrashedTitle" xml:space="preserve">
+    <value>TrueRotate — 意外退出</value>
+  </data>
+  <data name="BalloonCrashedText" xml:space="preserve">
+    <value>TrueRotate 上次意外退出。点击此处打开设置，在“报告问题”中使用“复制诊断信息”，并将复制的内容随问题报告一起发送。</value>
+  </data>
   <data name="BalloonReapplyFailedTitle" xml:space="preserve">
     <value>TrueRotate — 重新应用失败</value>
   </data>

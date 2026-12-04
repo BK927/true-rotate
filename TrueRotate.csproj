@@ -47,6 +47,9 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
     </PackageReference>
+
+    <!-- Reads this app's crash records from the Windows Application event log -->
+    <PackageReference Include="System.Diagnostics.EventLog" Version="10.0.15" />
   </ItemGroup>
 
   <ItemGroup>
@@ -68,9 +71,7 @@
        exe (assembly/file version), so unpackaged builds and diagnostics report the
        same number as the Store package. Bump it only in the manifest. -->
   <Target Name="TrVersionFromManifest" BeforeTargets="GetAssemblyVersion;GenerateAssemblyInfo">
-    <XmlPeek XmlInputPath="Package.appxmanifest"
-             Query="/x:Package/x:Identity/@Version"
-             Namespaces="&lt;Namespace Prefix='x' Uri='http://schemas.microsoft.com/appx/manifest/foundation/windows10' /&gt;">
+    <XmlPeek XmlInputPath="Package.appxmanifest" Query="/x:Package/x:Identity/@Version" Namespaces="&lt;Namespace Prefix='x' Uri='http://schemas.microsoft.com/appx/manifest/foundation/windows10' /&gt;">
       <Output TaskParameter="Result" PropertyName="TrManifestVersion" />
     </XmlPeek>
     <PropertyGroup>

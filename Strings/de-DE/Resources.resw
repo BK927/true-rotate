@@ -222,6 +222,12 @@
   <data name="BalloonFightingText" xml:space="preserve">
     <value>Ausrichtung konnte nicht gehalten werden — der Monitor setzt sich immer wieder zurück. Automatische Wiederherstellung ist pausiert. Rotation auslösen oder App neu starten, um sie wieder zu aktivieren.</value>
   </data>
+  <data name="BalloonCrashedTitle" xml:space="preserve">
+    <value>TrueRotate — unerwartet beendet</value>
+  </data>
+  <data name="BalloonCrashedText" xml:space="preserve">
+    <value>TrueRotate wurde beim letzten Mal unerwartet beendet. Hier klicken, um die Einstellungen zu öffnen, dann unter „Problem melden“ mit „Diagnose kopieren“ die Details kopieren und dem Bericht beifügen.</value>
+  </data>
   <data name="BalloonReapplyFailedTitle" xml:space="preserve">
     <value>TrueRotate — Erneutes Anwenden fehlgeschlagen</value>
   </data>

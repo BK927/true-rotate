@@ -222,6 +222,12 @@
   <data name="BalloonFightingText" xml:space="preserve">
     <value>向きを保持できません — ディスプレイが繰り返しリセットされています。自動再適用が一時停止されました。回転を実行するかアプリを再起動して再有効化してください。</value>
   </data>
+  <data name="BalloonCrashedTitle" xml:space="preserve">
+    <value>TrueRotate — 異常終了</value>
+  </data>
+  <data name="BalloonCrashedText" xml:space="preserve">
+    <value>前回、TrueRotate が予期せず終了しました。ここをクリックして設定を開き、「問題を報告」の「診断情報をコピー」でコピーした内容を報告に添えて送ってください。</value>
+  </data>
   <data name="BalloonReapplyFailedTitle" xml:space="preserve">
     <value>TrueRotate — 再適用に失敗しました</value>
   </data>

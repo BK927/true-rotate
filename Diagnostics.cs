@@ -6,12 +6,15 @@ namespace TrueRotate;
 
 /// <summary>
 /// Builds a plain-text diagnostic report the user can paste into a bug report:
-/// app/OS/GPU versions, per-monitor actual vs. desired rotation, settings, and the
-/// tail of the local log. Nothing here is sent anywhere by the app.
+/// app/OS/GPU versions, per-monitor actual vs. desired rotation, settings, recent
+/// crash records from the Windows event log, and the tail of the local log. Nothing here is sent anywhere by the app.
 /// </summary>
 internal static class Diagnostics
 {
     private const int LogLines = 80;
+    private const int CrashDays = 30;
+    private const int MaxCrashes = 5;
+    private const int MaxCrashChars = 4000;   // a .NET 1026 event carries the whole managed stack
 
     // Display adapters device class; each 000N subkey holds DriverDesc / DriverVersion.
     private const string DisplayClassKey =
@@ -63,6 +66,17 @@ internal static class Diagnostics
         sb.AppendLine();
         sb.AppendLine("--- Settings ---");
         sb.AppendLine($"AutoReapply={store.AutoReapply}  HotkeyTarget={store.HotkeyTarget}  Autostart={store.Autostart}  Language={store.Language}");
+
+        sb.AppendLine();
+        sb.AppendLine($"--- Crashes (Windows event log, last {CrashDays} days, newest first) ---");
+        var crashes = CrashHistory.Recent(TimeSpan.FromDays(CrashDays), MaxCrashes);
+        if (crashes.Count == 0) sb.AppendLine("(none)");
+        foreach (var c in crashes)
+        {
+            sb.AppendLine($"[{c.TimeUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss}] {c.Source} {c.EventId}");
+            string msg = c.Message.Length > MaxCrashChars ? c.Message[..MaxCrashChars] + " …" : c.Message;
+            foreach (var line in msg.Split('\n')) sb.AppendLine("    " + line.TrimEnd('\r'));
+        }
 
         sb.AppendLine();
         sb.AppendLine($"--- Log (last {LogLines} lines) ---");

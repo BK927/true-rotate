@@ -110,6 +110,11 @@ internal sealed class TrayManager : IDisposable
             case MouseEvent.IconLeftDoubleClick:
                 _openSettings();
                 break;
+            case MouseEvent.BalloonToolTipClicked:
+                var onClick = _balloonClick;
+                _balloonClick = null;
+                onClick?.Invoke();
+                break;
         }
     }
 
@@ -428,8 +433,12 @@ internal sealed class TrayManager : IDisposable
 
     // ── Notifications ─────────────────────────────────────────────────────────
 
-    public void ShowBalloon(string title, string text)
+    // Action for a click on the most recent balloon; replaced by every new balloon.
+    private Action? _balloonClick;
+
+    public void ShowBalloon(string title, string text, Action? onClick = null)
     {
+        _balloonClick = onClick;
         try { _icon.ShowNotification(title, text); }
         catch { /* best-effort */ }
     }
