@@ -17,8 +17,10 @@
    .\scripts\Test-InSandbox.ps1 -Language zh-Hans-CN
    ```
 
-   A sandbox window opens, the package is installed and started, and the script reports
-   PASSED/FAILED. Add `-KeepOpen` to leave the sandbox running and try Settings by hand.
+   A sandbox window opens, the package is installed and started, Settings is opened
+   from the tray icon and "Copy diagnostics" pressed, and the script reports
+   PASSED/FAILED with screenshots. Mouse input stays inside the sandbox, so the PC can
+   be used meanwhile. Add `-KeepOpen` to leave the sandbox running for manual checks.
 4. Upload the `.msixupload` in Partner Center. For updates, consider a gradual package
    rollout and check **Health** and **Reviews** about a week after release.
 

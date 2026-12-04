@@ -5,10 +5,11 @@
 .DESCRIPTION
   The dev machine has the .NET SDK and runtimes installed, so a package that silently
   depends on them still runs here. Windows Sandbox starts from a clean image, like a
-  customer PC. This starts a sandbox, registers the package in it, launches the app
-  and checks that it keeps running and reaches our own startup code
-  (see sandbox\SmokeTest.ps1). The sandbox window appears while the test runs and is
-  closed afterwards.
+  customer PC. This starts a sandbox, registers the package in it, launches the app,
+  checks that it keeps running and reaches our own startup code, then opens Settings
+  from the tray icon and uses "Copy diagnostics" (see sandbox\SmokeTest.ps1). The
+  sandbox window appears while the test runs and is closed afterwards; all mouse
+  input happens inside the sandbox, so the host can be used meanwhile.
 
   Requires the Windows Sandbox feature and its `wsb` CLI (Windows 11 24H2+).
   Exit code 0 = passed. Logs and a screenshot are kept in the printed work folder.
@@ -23,6 +24,8 @@ param(
     [string]$Language,
     [int]$AliveSec = 20,
     [int]$TimeoutSec = 600,
+    # Only check that the app starts; skip opening Settings.
+    [switch]$NoSettings,
     # Leave the sandbox running afterwards for manual poking (e.g. open Settings).
     [switch]$KeepOpen
 )
@@ -62,7 +65,13 @@ $config = "<Configuration><Networking>Disable</Networking><MappedFolders>" +
 Write-Host "Testing $Path"
 Write-Host "Work folder: $work"
 Write-Host 'Starting Windows Sandbox...'
-$startOut = (wsb start --config $config --raw) -join "`n"
+# Only one sandbox can run at a time; right after a previous run it may still be
+# shutting down (CO_E_APPSINGLEUSE), so retry for a while.
+for ($attempt = 1; $attempt -le 12; $attempt++) {
+    $startOut = (wsb start --config $config --raw 2>&1) -join "`n"
+    if ($LASTEXITCODE -eq 0) { break }
+    Start-Sleep -Seconds 10
+}
 if ($LASTEXITCODE -ne 0) { throw "wsb start failed: $startOut" }
 $id = try { ($startOut | ConvertFrom-Json).Id } catch { $null }
 if (-not $id -and $startOut -match '[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}') { $id = $Matches[0] }
@@ -86,6 +95,7 @@ try {
 
     $cmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\trs\in\SmokeTest.ps1 -AliveSec $AliveSec"
     if ($Language) { $cmd += " -Language $Language" }
+    if ($NoSettings) { $cmd += ' -NoSettings' }
     Write-Host 'Installing and launching the app in the sandbox...'
     wsb exec --id $id -r ExistingLogin -c $cmd | Out-Null
 
