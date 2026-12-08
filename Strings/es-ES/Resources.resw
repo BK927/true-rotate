@@ -246,10 +246,22 @@
     <value>Copiar diagnóstico</value>
   </data>
   <data name="BtnReportIssue.Content" xml:space="preserve">
-    <value>Informar</value>
+    <value>Informar en GitHub</value>
   </data>
   <data name="DiagCopied" xml:space="preserve">
     <value>Diagnóstico copiado al portapapeles. Pégalo en tu informe.</value>
+  </data>
+  <data name="BtnEmailReport.Content" xml:space="preserve">
+    <value>Informar por correo</value>
+  </data>
+  <data name="EmailBodyQuestion" xml:space="preserve">
+    <value>¿Qué ha pasado?</value>
+  </data>
+  <data name="EmailBodyDiagnostics" xml:space="preserve">
+    <value>Diagnóstico (pégalo con Ctrl+V):</value>
+  </data>
+  <data name="EmailOpened" xml:space="preserve">
+    <value>Diagnóstico copiado. Pégalo en el correo. Si no se abrió ninguna ventana de correo, escribe a {0}.</value>
   </data>
 
 </root>

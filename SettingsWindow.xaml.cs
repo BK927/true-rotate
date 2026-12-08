@@ -126,6 +126,7 @@ public sealed partial class SettingsWindow : Window
         CardReport.Description     = L.Get("CardReport.Description");
         BtnCopyDiag.Content        = L.Get("BtnCopyDiag.Content");
         BtnReportIssue.Content     = L.Get("BtnReportIssue.Content");
+        BtnEmailReport.Content     = L.Get("BtnEmailReport.Content");
 
         // Buttons — global slots (Btn0–3 get their content from RefreshSlots; Btn4/ClearBtn4 too)
         // Explicit set here ensures initial load is localized before RefreshSlots overwrites:
@@ -546,7 +547,22 @@ public sealed partial class SettingsWindow : Window
 
     private const string IssueUrl = "https://github.com/BK927/true-rotate/issues/new?template=bug_report.yml";
 
+    // For people who can't use GitHub. The fixed subject prefix lets the inbox filter these.
+    private const string SupportEmail   = "kintsugi927@gmail.com";
+    private const string SupportSubject = "[TrueRotate] Problem report";
+
     private void OnCopyDiagnostics(object sender, RoutedEventArgs e)
+    {
+        if (CopyDiagnostics())
+        {
+            SupportBar.Severity = InfoBarSeverity.Success;
+            SupportBar.Message  = L.Get("DiagCopied");
+        }
+        SupportBar.IsOpen = true;
+    }
+
+    /// <summary>Puts the diagnostic report on the clipboard; on failure shows the error in the support bar.</summary>
+    private bool CopyDiagnostics()
     {
         try
         {
@@ -554,22 +570,37 @@ public sealed partial class SettingsWindow : Window
             data.SetText(Diagnostics.BuildReport(_store));
             Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(data);
             Windows.ApplicationModel.DataTransfer.Clipboard.Flush();   // keep it after the app exits
-            SupportBar.Severity = InfoBarSeverity.Success;
-            SupportBar.Message  = L.Get("DiagCopied");
+            return true;
         }
         catch (Exception ex)
         {
             Log.Error("Copy diagnostics failed", ex);
             SupportBar.Severity = InfoBarSeverity.Error;
             SupportBar.Message  = ex.Message;
+            return false;
         }
-        SupportBar.IsOpen = true;
     }
 
     private async void OnReportIssue(object sender, RoutedEventArgs e)
     {
         try { await Launcher.LaunchUriAsync(new Uri(IssueUrl)); }
         catch (Exception ex) { Log.Error("Opening issue page failed", ex); }
+    }
+
+    private async void OnEmailReport(object sender, RoutedEventArgs e)
+    {
+        // Copy first so the user only has to paste; a mailto body can't carry the whole report.
+        if (!CopyDiagnostics()) { SupportBar.IsOpen = true; return; }
+
+        string body = L.Get("EmailBodyQuestion") + "\n\n\n" + L.Get("EmailBodyDiagnostics") + "\n";
+        string uri  = $"mailto:{SupportEmail}?subject={Uri.EscapeDataString(SupportSubject)}&body={Uri.EscapeDataString(body)}";
+        try { await Launcher.LaunchUriAsync(new Uri(uri)); }
+        catch (Exception ex) { Log.Error("Opening email app failed", ex); }
+
+        // Always name the address: with no mail app set up, Windows may open nothing useful.
+        SupportBar.Severity = InfoBarSeverity.Success;
+        SupportBar.Message  = L.Fmt("EmailOpened", SupportEmail);
+        SupportBar.IsOpen   = true;
     }
 
     private void ShowError(string message)

@@ -246,10 +246,22 @@
     <value>진단 정보 복사</value>
   </data>
   <data name="BtnReportIssue.Content" xml:space="preserve">
-    <value>문제 신고하기</value>
+    <value>GitHub에 신고</value>
   </data>
   <data name="DiagCopied" xml:space="preserve">
     <value>진단 정보를 클립보드에 복사했습니다. 신고 내용에 붙여 넣으세요.</value>
+  </data>
+  <data name="BtnEmailReport.Content" xml:space="preserve">
+    <value>이메일로 신고</value>
+  </data>
+  <data name="EmailBodyQuestion" xml:space="preserve">
+    <value>어떤 문제가 있었나요?</value>
+  </data>
+  <data name="EmailBodyDiagnostics" xml:space="preserve">
+    <value>진단 정보 (Ctrl+V로 붙여 넣기):</value>
+  </data>
+  <data name="EmailOpened" xml:space="preserve">
+    <value>진단 정보를 복사했습니다. 메일에 붙여 넣으세요. 메일 창이 열리지 않았다면 {0}(으)로 보내 주세요.</value>
   </data>
 
 </root>

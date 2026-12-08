@@ -151,11 +151,13 @@
                            Style="{StaticResource BodyStrongTextBlockStyle}"
                            Margin="2,18,0,6"/>
 
+                <!-- Buttons are stacked: three side by side squeeze the description to a sliver. -->
                 <local:SettingCard x:Name="CardReport" Header="Report a problem"
                                        Description="Copy diagnostic info (versions, monitors, recent log), then paste it into a report. Nothing is sent automatically.">
-                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <Button x:Name="BtnCopyDiag" Content="Copy diagnostics" Click="OnCopyDiagnostics"/>
-                        <Button x:Name="BtnReportIssue" Content="Report issue" Click="OnReportIssue"/>
+                    <StackPanel Spacing="6" VerticalAlignment="Center">
+                        <Button x:Name="BtnCopyDiag" Content="Copy diagnostics" Click="OnCopyDiagnostics" HorizontalAlignment="Stretch"/>
+                        <Button x:Name="BtnReportIssue" Content="Report on GitHub" Click="OnReportIssue" HorizontalAlignment="Stretch"/>
+                        <Button x:Name="BtnEmailReport" Content="Report by email" Click="OnEmailReport" HorizontalAlignment="Stretch"/>
                     </StackPanel>
                 </local:SettingCard>
 

@@ -263,10 +263,22 @@
     <value>Copy diagnostics</value>
   </data>
   <data name="BtnReportIssue.Content" xml:space="preserve">
-    <value>Report issue</value>
+    <value>Report on GitHub</value>
   </data>
   <data name="DiagCopied" xml:space="preserve">
     <value>Diagnostics copied to the clipboard. Paste them into your report.</value>
+  </data>
+  <data name="BtnEmailReport.Content" xml:space="preserve">
+    <value>Report by email</value>
+  </data>
+  <data name="EmailBodyQuestion" xml:space="preserve">
+    <value>What happened?</value>
+  </data>
+  <data name="EmailBodyDiagnostics" xml:space="preserve">
+    <value>Diagnostics (press Ctrl+V to paste):</value>
+  </data>
+  <data name="EmailOpened" xml:space="preserve">
+    <value>Diagnostics copied. Paste them into the email. If no email window opened, write to {0}.</value>
   </data>
 
 </root>

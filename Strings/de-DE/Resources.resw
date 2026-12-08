@@ -246,10 +246,22 @@
     <value>Diagnose kopieren</value>
   </data>
   <data name="BtnReportIssue.Content" xml:space="preserve">
-    <value>Problem melden</value>
+    <value>Auf GitHub melden</value>
   </data>
   <data name="DiagCopied" xml:space="preserve">
     <value>Diagnoseinfos in die Zwischenablage kopiert. Fügen Sie sie in Ihre Meldung ein.</value>
+  </data>
+  <data name="BtnEmailReport.Content" xml:space="preserve">
+    <value>Per E-Mail melden</value>
+  </data>
+  <data name="EmailBodyQuestion" xml:space="preserve">
+    <value>Was ist passiert?</value>
+  </data>
+  <data name="EmailBodyDiagnostics" xml:space="preserve">
+    <value>Diagnoseinfos (mit Strg+V einfügen):</value>
+  </data>
+  <data name="EmailOpened" xml:space="preserve">
+    <value>Diagnoseinfos kopiert. Fügen Sie sie in die E-Mail ein. Falls sich kein E-Mail-Fenster geöffnet hat, schreiben Sie an {0}.</value>
   </data>
 
 </root>

@@ -82,7 +82,20 @@ internal static class Diagnostics
         sb.AppendLine($"--- Log (last {LogLines} lines) ---");
         foreach (var line in Log.Tail(LogLines)) sb.AppendLine(line);
 
-        return sb.ToString();
+        return RedactUserProfile(sb.ToString());
+    }
+
+    /// <summary>
+    /// Replaces the user's profile folder (C:\Users\&lt;name&gt;) with %USERPROFILE%, so a
+    /// report pasted into a public issue doesn't carry the Windows account name. Paths
+    /// reach the report through exception text in the log and in crash records.
+    /// </summary>
+    internal static string RedactUserProfile(string text)
+    {
+        string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).TrimEnd('\\');
+        if (profile.Length < 4) return text;   // nothing sensible to match (e.g. "C:")
+        return text.Replace(profile, "%USERPROFILE%", StringComparison.OrdinalIgnoreCase)
+                   .Replace(profile.Replace('\\', '/'), "%USERPROFILE%", StringComparison.OrdinalIgnoreCase);
     }
 
     private static IEnumerable<string> Gpus()

@@ -5,7 +5,9 @@
   so it stands in for a customer PC. Registers the package, launches it the way the
   Start menu does, and checks it is still running and got as far as our own code.
   Then opens Settings from the tray icon (the path that failed certification once),
-  presses "Copy diagnostics", closes Settings and checks the app keeps running.
+  checks the "Report by email" button is there, presses "Copy diagnostics" (with the
+  user folder planted in the log, which the report must show as %USERPROFILE%),
+  closes Settings and checks the app keeps running.
   Mouse input is injected inside the sandbox only. Writes result.json (+ logs and
   screenshots) to C:\trs\out.
 #>
@@ -98,10 +100,21 @@ function Test-Settings([System.Diagnostics.Process]$proc) {
 
     $copy = Wait-For { $window.FindFirst($Scope::Descendants, (Cond $AE::AutomationIdProperty 'BtnCopyDiag')) } 10
     if (-not $copy) { throw 'Copy diagnostics button not found.' }
+    # Not invoked: it would open the sandbox's mail handler. Its presence is enough here.
+    $result.emailButton = [bool]$window.FindFirst($Scope::Descendants, (Cond $AE::AutomationIdProperty 'BtnEmailReport'))
+
+    # Plant the user folder in the log so we can see the report hide it.
+    $appLog = Get-ChildItem "$env:LOCALAPPDATA\Packages\$pfn" -Recurse -Filter truerotate.log -ErrorAction SilentlyContinue |
+        Select-Object -First 1
+    if ($appLog) { Add-Content $appLog.FullName "smoke-test path probe: $env:USERPROFILE\AppData\probe.txt" }
+
     $copy.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     $report = Wait-For { $t = Get-Clipboard -Raw; if ($t -match 'TrueRotate diagnostics') { $t } } 10
     $result.diagnosticsCopied = [bool]$report
     if ($report) { Set-Content (Join-Path $out 'diagnostics.txt') $report -Encoding UTF8 }
+    $result.profileRedacted = [bool]$appLog -and [bool]$report -and
+        $report.Contains('%USERPROFILE%\AppData\probe.txt') -and
+        ($report.IndexOf($env:USERPROFILE, [StringComparison]::OrdinalIgnoreCase) -lt 0)
 
     # Closing Settings must not end the app (it once did: WinUI's default shutdown mode).
     $window.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
@@ -164,7 +177,8 @@ try {
         Set-Content (Join-Path $out 'events.txt')
     $result.errorEvents = $events.Count
 
-    $settingsOk = $NoSettings -or ($result.settingsOpened -and $result.diagnosticsCopied -and $result.aliveAfterSettingsClosed)
+    $settingsOk = $NoSettings -or ($result.settingsOpened -and $result.diagnosticsCopied -and $result.aliveAfterSettingsClosed -and
+                                   $result.emailButton -and $result.profileRedacted)
     $result.passed = $result.processAlive -and $result.appCodeRan -and $settingsOk -and
                      $result.errorEvents -eq 0 -and $result.loggedErrors -eq 0
     $result.stage = 'done'
@@ -175,6 +189,18 @@ try {
 catch {
     $result.message = "$($_.Exception.GetType().Name): $($_.Exception.Message)"
     Save-Screenshot 'screen-failure.png'
+    # Keep the evidence even when a stage throws before 'verify' collects it.
+    try {
+        $result.processAlive = [bool](Get-Process -Name TrueRotate -ErrorAction SilentlyContinue)
+        if ($pfn) {
+            Get-ChildItem "$env:LOCALAPPDATA\Packages\$pfn" -Recurse -Filter truerotate.log -ErrorAction SilentlyContinue |
+                Select-Object -First 1 | ForEach-Object { Copy-Item $_.FullName (Join-Path $out 'truerotate.log') }
+        }
+        Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 1, 2; StartTime = $started } -ErrorAction SilentlyContinue |
+            Where-Object { $_.Message -match 'TrueRotate' } |
+            Format-List TimeCreated, ProviderName, Id, Message | Out-String -Width 300 |
+            Set-Content (Join-Path $out 'events.txt')
+    } catch { }
 }
 finally {
     Stop-Transcript | Out-Null

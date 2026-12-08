@@ -246,10 +246,22 @@
     <value>診断情報をコピー</value>
   </data>
   <data name="BtnReportIssue.Content" xml:space="preserve">
-    <value>問題を報告する</value>
+    <value>GitHubで報告</value>
   </data>
   <data name="DiagCopied" xml:space="preserve">
     <value>診断情報をクリップボードにコピーしました。報告に貼り付けてください。</value>
+  </data>
+  <data name="BtnEmailReport.Content" xml:space="preserve">
+    <value>メールで報告</value>
+  </data>
+  <data name="EmailBodyQuestion" xml:space="preserve">
+    <value>どのような問題が起きましたか?</value>
+  </data>
+  <data name="EmailBodyDiagnostics" xml:space="preserve">
+    <value>診断情報 (Ctrl+V で貼り付け):</value>
+  </data>
+  <data name="EmailOpened" xml:space="preserve">
+    <value>診断情報をコピーしました。メールに貼り付けてください。メール画面が開かない場合は {0} までお送りください。</value>
   </data>
 
 </root>

@@ -246,10 +246,22 @@
     <value>Copier le diagnostic</value>
   </data>
   <data name="BtnReportIssue.Content" xml:space="preserve">
-    <value>Signaler</value>
+    <value>Signaler sur GitHub</value>
   </data>
   <data name="DiagCopied" xml:space="preserve">
     <value>Diagnostic copié dans le presse-papiers. Collez-le dans votre signalement.</value>
+  </data>
+  <data name="BtnEmailReport.Content" xml:space="preserve">
+    <value>Signaler par e-mail</value>
+  </data>
+  <data name="EmailBodyQuestion" xml:space="preserve">
+    <value>Que s'est-il passé ?</value>
+  </data>
+  <data name="EmailBodyDiagnostics" xml:space="preserve">
+    <value>Diagnostic (collez-le avec Ctrl+V) :</value>
+  </data>
+  <data name="EmailOpened" xml:space="preserve">
+    <value>Diagnostic copié. Collez-le dans l'e-mail. Si aucune fenêtre d'e-mail ne s'est ouverte, écrivez à {0}.</value>
   </data>
 
 </root>

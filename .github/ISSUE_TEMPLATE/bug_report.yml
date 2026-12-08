@@ -32,7 +32,7 @@ body:
     id: diagnostics
     attributes:
       label: Diagnostics
-      description: Paste the output of "Copy diagnostics". Review it first — it lists monitor names and settings, nothing else personal.
+      description: Paste the output of "Copy diagnostics". This page is public, so review it first. It lists versions, GPU and monitor names, your settings, recent log lines and TrueRotate crash records; your user folder is already shown as %USERPROFILE%. Prefer email? Use "Report by email" in Settings instead.
       render: text
     validations:
       required: true
