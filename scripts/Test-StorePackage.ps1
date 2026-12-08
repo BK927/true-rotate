@@ -75,6 +75,20 @@ try {
         Check "contains $f" $files.ContainsKey($f)
     }
 
+    # A stale resources.pri ships old XAML and strings next to new code: Settings then fails
+    # with "XAML parsing failed" (happened while building 1.0.4.0). Every string key in the
+    # source must be in the packaged index; MRT stores the key names as ASCII.
+    $priEntry = $pkg.GetEntry('resources.pri')
+    if ($priEntry) {
+        $ms = New-Object System.IO.MemoryStream
+        $s = $priEntry.Open(); try { $s.CopyTo($ms) } finally { $s.Dispose() }
+        $priText = [System.Text.Encoding]::GetEncoding(28591).GetString($ms.ToArray())
+        [xml]$resw = Get-Content (Join-Path $repo 'Strings\en-US\Resources.resw') -Raw -Encoding UTF8
+        $missing = @($resw.root.data | ForEach-Object { $_.name.Split('.')[0] } | Sort-Object -Unique |
+            Where-Object { -not $priText.Contains($_) })
+        Check 'resources.pri has every string key (not stale)' ($missing.Count -eq 0) "missing: $($missing -join ', ')"
+    }
+
     # The Store cannot install the .NET runtime for us: it must be inside the package.
     foreach ($f in 'hostfxr.dll', 'hostpolicy.dll', 'coreclr.dll', 'System.Private.CoreLib.dll') {
         Check ".NET runtime bundled: $f" $files.ContainsKey($f)

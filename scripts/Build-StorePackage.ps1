@@ -17,6 +17,11 @@ $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer
 $msbuild = & $vswhere -latest -prerelease -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\MSBuild.exe' | Select-Object -First 1
 if (-not $msbuild) { throw 'Visual Studio MSBuild not found (vswhere).' }
 
+# The StoreUpload layout (bin\...\Upload) is not refreshed incrementally: its
+# resources.pri stayed from an earlier build and shipped old XAML with new code.
+Get-ChildItem (Join-Path $repo 'bin\x64\Release') -Directory -Recurse -Filter Upload -ErrorAction SilentlyContinue |
+    Remove-Item -Recurse -Force
+
 & $msbuild (Join-Path $repo 'TrueRotate.csproj') -nologo -v:minimal -restore `
     -p:Configuration=Release -p:Platform=x64 -p:TrPackaged=true `
     -p:GenerateAppxPackageOnBuild=true -p:AppxPackageDir=AppPackages\ `
