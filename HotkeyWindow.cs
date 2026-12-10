@@ -54,13 +54,23 @@ internal sealed class HotkeyWindow : IDisposable
         CreateHiddenWindow();
     }
 
+    /// <summary>True if a TrueRotate hidden window (any version) exists in this session.</summary>
+    public static bool AnyInstanceWindow() => FindWindowW(ClassName, null) != IntPtr.Zero;
+
     /// <summary>
     /// Called by a second launch: asks the already-running instance (in this session) to
-    /// open Settings. Returns false if no running instance was found.
+    /// open Settings. Waits up to <paramref name="waitMs"/> for its window, since that
+    /// instance may still be starting. Returns false if none was found. Versions before
+    /// 1.0.5.0 ignore the request.
     /// </summary>
-    public static bool SignalRunningInstance()
+    public static bool SignalRunningInstance(int waitMs = 3000)
     {
         IntPtr hwnd = FindWindowW(ClassName, null);
+        for (int waited = 0; hwnd == IntPtr.Zero && waited < waitMs; waited += 200)
+        {
+            Thread.Sleep(200);
+            hwnd = FindWindowW(ClassName, null);
+        }
         if (hwnd == IntPtr.Zero) return false;
 
         // We were just launched by the user, so we may hand our foreground right to the

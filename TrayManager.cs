@@ -63,11 +63,13 @@ internal sealed class TrayManager : IDisposable
         _hotkeyWindow.TaskbarCreated += OnTaskbarCreated;
 
         if (!TryAddIcon("startup"))
-        {
-            // Never fatal: rotation, hotkeys and auto-reapply don't need the icon.
-            _iconRetriesLeft = IconRetryCount;
-            _iconRetry.Start();
-        }
+            StartIconRetry();   // never fatal: rotation, hotkeys and auto-reapply don't need the icon
+    }
+
+    private void StartIconRetry()
+    {
+        _iconRetriesLeft = IconRetryCount;
+        _iconRetry.Start();
     }
 
     // ── Tray icon ─────────────────────────────────────────────────────────────
@@ -93,7 +95,7 @@ internal sealed class TrayManager : IDisposable
         var candidates = new (string label, Func<TrayIcon> create)[]
         {
             ("app GUID",  () => new TrayIcon(IconName)),
-            ("path GUID", () => new TrayIcon(TrayIcon.CreateUniqueGuidForProcessPath(Environment.ProcessPath ?? IconName))),
+            ("path GUID", () => new TrayIcon(TrayIcon.CreateUniqueGuidFromString($"{IconName}|{Environment.ProcessPath}"))),
         };
 
         foreach (var (label, create) in candidates)
@@ -135,8 +137,12 @@ internal sealed class TrayManager : IDisposable
         _iconRetry.Stop();
         Log.Error("No tray icon after retries; running on hotkeys only");
         // The taskbar may still come up later (TaskbarCreated); meanwhile say how to reach Settings.
+        if (_trayMissingShown) return;   // once per run, however often the retries restart
+        _trayMissingShown = true;
         Support.ShowMessage(L.Get("TrayMissingText"), error: false);
     }
+
+    private bool _trayMissingShown;
 
     private void OnTaskbarCreated()
     {
@@ -158,6 +164,7 @@ internal sealed class TrayManager : IDisposable
         }
 
         if (TryAddIcon("taskbar created")) _iconRetry.Stop();
+        else StartIconRetry();   // e.g. the shell isn't ready yet right after the broadcast
     }
 
     /// <summary>Loads the embedded app icon (app_icon.ico); kept alive for the tray's lifetime.</summary>

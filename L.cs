@@ -41,7 +41,10 @@ internal static class L
             catch { _mgr = null; }
         }
 
-        _ctx = _mgr?.CreateResourceContext();
+        // Must not throw: a failed static constructor would make every L call throw
+        // TypeInitializationException for the rest of the run. Strings fall back to keys.
+        try { _ctx = _mgr?.CreateResourceContext(); }
+        catch { _mgr = null; _ctx = null; }
     }
 
     /// <summary>
@@ -51,14 +54,23 @@ internal static class L
     public static void SetLanguage(string? bcp47)
     {
         if (_mgr is null) return;
-        if (string.IsNullOrEmpty(bcp47) || bcp47 == "system")
+        try
         {
-            _ctx = _mgr.CreateResourceContext();
+            if (string.IsNullOrEmpty(bcp47) || bcp47 == "system")
+            {
+                _ctx = _mgr.CreateResourceContext();
+            }
+            else
+            {
+                _ctx ??= _mgr.CreateResourceContext();
+                _ctx.QualifierValues["Language"] = bcp47;
+            }
         }
-        else
+        catch (Exception ex)
         {
-            _ctx ??= _mgr.CreateResourceContext();
-            _ctx.QualifierValues["Language"] = bcp47;
+            // Called at startup with the saved choice; a bad value must not stop the app.
+            Log.Error($"Setting UI language '{bcp47}' failed; keeping the current one", ex);
+            return;
         }
         LanguageChanged?.Invoke();
     }

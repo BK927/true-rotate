@@ -21,6 +21,7 @@ internal static class Support
     {
         try
         {
+            Environment.ExitCode = 1;
             Log.Error("Startup failed", ex);
 
             bool copied = false;
@@ -62,10 +63,15 @@ internal static class Support
     /// <summary>Localized text, or the English fallback when resources aren't available.</summary>
     private static string Text(string key, string fallback, params object[] args)
     {
-        string format = L.Get(key);
-        if (format == key) format = fallback;
-        try { return string.Format(format, args).Replace("\\n", "\n"); }
-        catch { return string.Format(fallback, args); }
+        // The localized lookup must not be able to cost us the dialog: it's shown exactly
+        // when something went wrong, possibly in the resource system itself.
+        try
+        {
+            string format = L.Get(key);
+            if (format != key) return string.Format(format, args).Replace("\\n", "\n");
+        }
+        catch { /* fall through to English */ }
+        return string.Format(fallback, args);
     }
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]

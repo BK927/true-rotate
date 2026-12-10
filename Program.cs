@@ -27,6 +27,13 @@ internal static class Program
         try
         {
             mutex = new Mutex(initiallyOwned: true, @"Local\TrueRotate_singleton", out bool createdNew);
+            // Before 1.0.5.0 the mutex was Global\, so an older copy (e.g. the GitHub build)
+            // isn't seen by it; its hidden window is. Don't run a second tray app beside it.
+            if (createdNew && HotkeyWindow.AnyInstanceWindow())
+            {
+                Log.Warn("Another TrueRotate (older version?) is already running in this session; exiting");
+                createdNew = false;
+            }
             if (!createdNew)
             {
                 // Already running: bring up its Settings instead of silently doing nothing.
