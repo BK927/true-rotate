@@ -15,7 +15,12 @@ param(
     [int]$AliveSec = 20,
     [string]$Language,   # e.g. zh-Hans-CN: puts this first in the user's language list
     [string]$Culture,    # e.g. es-AR: the user's regional format (decimal comma etc.)
-    [switch]$NoSettings  # skip the Settings window check
+    [string]$ClaimIconGuid,  # add+remove a tray icon with this GUID from powershell.exe first,
+                             # so Windows binds it to another exe path (as an update can)
+    [int]$NoTaskbarSec,      # start the app with Explorer stopped, bring it back after this
+                             # many seconds (like starting at sign-in before the taskbar)
+    [switch]$SecondLaunch,   # after Settings: launch again; the running instance must open Settings
+    [switch]$NoSettings      # skip the Settings window check
 )
 
 $ErrorActionPreference = 'Stop'
@@ -169,6 +174,44 @@ try {
         $result.languageList = ($after | ForEach-Object { $_.LanguageTag }) -join ','
     }
 
+    if ($ClaimIconGuid) {
+        # Windows ties a tray icon GUID to the first executable path that uses it and
+        # refuses it from other (unsigned) paths. Claim the app's GUID from here first.
+        $result.stage = 'claim-icon-guid'
+        Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+        Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public static class TrTray {
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    public struct NOTIFYICONDATAW {
+        public int cbSize; public IntPtr hWnd; public int uID; public int uFlags; public int uCallbackMessage;
+        public IntPtr hIcon;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string szTip;
+        public int dwState; public int dwStateMask;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)] public string szInfo;
+        public int uVersion;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)] public string szInfoTitle;
+        public int dwInfoFlags; public Guid guidItem; public IntPtr hBalloonIcon;
+    }
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    static extern bool Shell_NotifyIconW(int message, ref NOTIFYICONDATAW data);
+    public static bool AddThenRemove(IntPtr hwnd, IntPtr icon, Guid id) {
+        var d = new NOTIFYICONDATAW();
+        d.cbSize = Marshal.SizeOf(typeof(NOTIFYICONDATAW));
+        d.hWnd = hwnd; d.uFlags = 0x2 | 0x4 | 0x20;   // NIF_ICON | NIF_TIP | NIF_GUID
+        d.hIcon = icon; d.szTip = "claim"; d.guidItem = id;
+        bool added = Shell_NotifyIconW(0, ref d);        // NIM_ADD
+        Shell_NotifyIconW(2, ref d);                     // NIM_DELETE
+        return added;
+    }
+}
+'@
+        $form = New-Object System.Windows.Forms.Form
+        $result.iconGuidClaimed = [TrTray]::AddThenRemove($form.Handle, [System.Drawing.SystemIcons]::Application.Handle, [Guid]$ClaimIconGuid)
+        $form.Dispose()
+    }
+
     if ($Culture) {
         $result.stage = 'culture'
         Set-Culture $Culture
@@ -177,8 +220,47 @@ try {
         $result.culture = (Get-ItemProperty 'HKCU:\Control Panel\International').LocaleName
     }
 
+    $winlogon = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
+    if ($NoTaskbarSec -gt 0) {
+        $result.stage = 'stop-taskbar'
+        Set-ItemProperty $winlogon -Name AutoRestartShell -Value 0 -Type DWord   # keep it down
+        Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Seconds 3
+        $result.taskbarStopped = -not (Get-Process -Name explorer -ErrorAction SilentlyContinue)
+    }
+
     $result.stage = 'launch'
-    Start-Process "shell:AppsFolder\$pfn!TrueRotate"
+    if ($NoTaskbarSec -gt 0) {
+        # shell:AppsFolder needs Explorer; activate the package directly instead.
+        Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public static class TrActivate {
+    [ComImport, Guid("2e941141-7f97-4756-ba1d-9decde894a3d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IApplicationActivationManager {
+        int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string aumid,
+                                [MarshalAs(UnmanagedType.LPWStr)] string args, int options, out uint pid);
+    }
+    [ComImport, Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")] class ApplicationActivationManager { }
+    public static uint Start(string aumid) {
+        uint pid;
+        Marshal.ThrowExceptionForHR(((IApplicationActivationManager)new ApplicationActivationManager())
+            .ActivateApplication(aumid, null, 0, out pid));
+        return pid;
+    }
+}
+'@
+        $result.launchedPid = [TrActivate]::Start("$pfn!TrueRotate")
+    } else {
+        Start-Process "shell:AppsFolder\$pfn!TrueRotate"
+    }
+
+    if ($NoTaskbarSec -gt 0) {
+        Start-Sleep -Seconds $NoTaskbarSec
+        $result.aliveWithoutTaskbar = [bool](Get-Process -Name TrueRotate -ErrorAction SilentlyContinue)
+        Start-Process explorer.exe
+        Set-ItemProperty $winlogon -Name AutoRestartShell -Value 1 -Type DWord
+    }
     Start-Sleep -Seconds $AliveSec
     Save-Screenshot
     $proc = Get-Process -Name TrueRotate -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -186,6 +268,21 @@ try {
     if ($proc -and -not $NoSettings) {
         $result.stage = 'settings'
         Test-Settings $proc
+    }
+
+    if ($proc -and $SecondLaunch) {
+        $result.stage = 'second-launch'
+        Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+        $AE = [System.Windows.Automation.AutomationElement]
+        $settingsCond = New-Object System.Windows.Automation.AndCondition(
+            (New-Object System.Windows.Automation.PropertyCondition($AE::ProcessIdProperty, $proc.Id)),
+            (New-Object System.Windows.Automation.PropertyCondition($AE::ClassNameProperty, 'WinUIDesktopWin32WindowClass')))
+        Start-Process "shell:AppsFolder\$pfn!TrueRotate"
+        $w = Wait-For { $AE::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, $settingsCond) } 20
+        $result.secondLaunchOpenedSettings = [bool]$w
+        Start-Sleep -Seconds 3
+        $result.singleInstance = @(Get-Process -Name TrueRotate -ErrorAction SilentlyContinue).Count -eq 1
+        if ($w) { $w.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close(); Start-Sleep -Seconds 2 }
     }
 
     $result.stage = 'verify'
@@ -197,6 +294,8 @@ try {
     if ($log) { Copy-Item $log.FullName (Join-Path $out 'truerotate.log') }
     $logText = if ($log) { Get-Content $log.FullName -Raw } else { '' }
     $result.appCodeRan = $logText -match 'Started TrueRotate'
+    # 1.0.5.0+: which icon GUID Windows accepted ("app GUID" normally, "path GUID" as fallback).
+    $result.trayIcon = ([regex]::Matches($logText, 'Tray icon added \(([^)]+)\)') | ForEach-Object { $_.Groups[1].Value }) -join '; '
     $result.loggedErrors = ([regex]::Matches($logText, '\[ERROR\]')).Count
 
     $events = @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 1, 2; StartTime = $started } -ErrorAction SilentlyContinue |
@@ -207,11 +306,13 @@ try {
 
     $settingsOk = $NoSettings -or ($result.settingsOpened -and $result.diagnosticsCopied -and $result.aliveAfterSettingsClosed -and
                                    $result.emailButton -and $result.profileRedacted)
-    $result.passed = $result.processAlive -and $result.appCodeRan -and $settingsOk -and
+    $extraOk = (-not $SecondLaunch -or ($result.secondLaunchOpenedSettings -and $result.singleInstance)) -and
+               ($NoTaskbarSec -le 0 -or ($result.taskbarStopped -and $result.aliveWithoutTaskbar))
+    $result.passed = $result.processAlive -and $result.appCodeRan -and $settingsOk -and $extraOk -and
                      $result.errorEvents -eq 0 -and $result.loggedErrors -eq 0
     $result.stage = 'done'
     if (-not $result.passed) {
-        $result.message = "alive=$($result.processAlive) appCodeRan=$($result.appCodeRan) settings=$settingsOk errorEvents=$($result.errorEvents) loggedErrors=$($result.loggedErrors)"
+        $result.message = "alive=$($result.processAlive) appCodeRan=$($result.appCodeRan) settings=$settingsOk extra=$extraOk errorEvents=$($result.errorEvents) loggedErrors=$($result.loggedErrors)"
     }
 }
 catch {

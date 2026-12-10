@@ -29,6 +29,13 @@ param(
     # Install and run this older package first, then update to -Path, like a Store
     # update does (the app's install folder changes between versions).
     [string]$UpgradeFrom,
+    # Bind this tray icon GUID to another exe first (see sandbox\SmokeTest.ps1). The app's
+    # own icon GUID is {9C2A2387-C8AA-F9DF-AACF-24B2B319E75A} (H.NotifyIcon, name "TrueRotate").
+    [string]$ClaimIconGuid,
+    # Start the app with Explorer (taskbar) stopped and bring it back after N seconds.
+    [int]$NoTaskbarSec = 0,
+    # Launch the app a second time; the running instance must open Settings.
+    [switch]$SecondLaunch,
     [int]$AliveSec = 20,
     [int]$TimeoutSec = 600,
     # Only check that the app starts; skip opening Settings.
@@ -70,7 +77,12 @@ if ($UpgradeFrom) {
     Copy-Msix $UpgradeFrom (New-Item -ItemType Directory -Force (Join-Path $inDir 'old'))
     Write-Host "Upgrading from $UpgradeFrom"
 }
-Copy-Item (Join-Path $PSScriptRoot 'sandbox\SmokeTest.ps1') $inDir
+$smoke = Join-Path $PSScriptRoot 'sandbox\SmokeTest.ps1'
+# A syntax error there would only show up as a 10-minute timeout; catch it here.
+$parseErrors = $null
+[System.Management.Automation.Language.Parser]::ParseFile($smoke, [ref]$null, [ref]$parseErrors) | Out-Null
+if ($parseErrors) { throw "SmokeTest.ps1 does not parse: $($parseErrors[0].Message) (line $($parseErrors[0].Extent.StartLineNumber))" }
+Copy-Item $smoke $inDir
 
 $config = "<Configuration><Networking>Disable</Networking><MappedFolders>" +
     "<MappedFolder><HostFolder>$inDir</HostFolder><SandboxFolder>C:\trs\in</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder>" +
@@ -111,6 +123,9 @@ try {
     $cmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\trs\in\SmokeTest.ps1 -AliveSec $AliveSec"
     if ($Language) { $cmd += " -Language $Language" }
     if ($Culture) { $cmd += " -Culture $Culture" }
+    if ($ClaimIconGuid) { $cmd += " -ClaimIconGuid $ClaimIconGuid" }
+    if ($NoTaskbarSec -gt 0) { $cmd += " -NoTaskbarSec $NoTaskbarSec" }
+    if ($SecondLaunch) { $cmd += ' -SecondLaunch' }
     if ($NoSettings) { $cmd += ' -NoSettings' }
     Write-Host 'Installing and launching the app in the sandbox...'
     wsb exec --id $id -r ExistingLogin -c $cmd | Out-Null
