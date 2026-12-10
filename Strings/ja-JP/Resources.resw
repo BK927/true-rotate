@@ -264,4 +264,13 @@
     <value>診断情報をコピーしました。メールに貼り付けてください。メール画面が開かない場合は {0} までお送りください。</value>
   </data>
 
+  <data name="StartupFailedText" xml:space="preserve">
+    <value>TrueRotate を起動できませんでした。\n\n{0}\n\n診断情報をクリップボードにコピーしました。{1} 宛てのメール、または GitHub の Issue に貼り付けて送ってください。</value>
+  </data>
+  <data name="StartupFailedTextNoCopy" xml:space="preserve">
+    <value>TrueRotate を起動できませんでした。\n\n{0}\n\nこのメッセージ（スクリーンショットでも構いません）を {1} に送るか、GitHub で Issue を作成してください。</value>
+  </data>
+  <data name="TrayMissingText" xml:space="preserve">
+    <value>TrueRotate は実行中ですが、Windows がタスク バーへのアイコンの追加を許可しませんでした。ホットキーと自動再適用は引き続き動作します。設定を開くには、スタート メニューから TrueRotate をもう一度起動してください。</value>
+  </data>
 </root>

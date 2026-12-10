@@ -545,11 +545,9 @@ public sealed partial class SettingsWindow : Window
 
     // ── Support ────────────────────────────────────────────────────────────────
 
-    private const string IssueUrl = "https://github.com/BK927/true-rotate/issues/new?template=bug_report.yml";
-
-    // For people who can't use GitHub. The fixed subject prefix lets the inbox filter these.
-    private const string SupportEmail   = "kintsugi927@gmail.com";
-    private const string SupportSubject = "[TrueRotate] Problem report";
+    private const string IssueUrl       = Support.IssueUrl;
+    private const string SupportEmail   = Support.Email;
+    private const string SupportSubject = Support.EmailSubject;
 
     private void OnCopyDiagnostics(object sender, RoutedEventArgs e)
     {
@@ -645,7 +643,7 @@ public sealed partial class SettingsWindow : Window
         }
     }
 
-    private void LoadTitleBarIcon()
+    private async void LoadTitleBarIcon()
     {
         try
         {
@@ -657,8 +655,9 @@ public sealed partial class SettingsWindow : Window
             stream.CopyTo(ms);
             ms.Position = 0;
 
+            // Await the decode: the stream must stay open until it finishes.
             var bmp = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage();
-            _ = bmp.SetSourceAsync(ms.AsRandomAccessStream());
+            await bmp.SetSourceAsync(ms.AsRandomAccessStream());
             TitleBarIcon.Source = bmp;
         }
         catch { /* icon is cosmetic */ }

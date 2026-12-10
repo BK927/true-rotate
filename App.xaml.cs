@@ -29,18 +29,30 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        Log.Info($"Started TrueRotate {Diagnostics.AppVersion()} on {Environment.OSVersion.VersionString}");
+        OrientationStore? store = null;
+        try
+        {
+            Log.Info($"Started TrueRotate {Diagnostics.AppVersion()} on {Environment.OSVersion.VersionString}");
 
-        var store   = new OrientationStore();
-        L.SetLanguage(store.Language);
-        var reapply = new ReapplyController(store, ShowNotification);
+            store = new OrientationStore();
+            L.SetLanguage(store.Language);
+            var reapply = new ReapplyController(store, ShowNotification);
 
-        _hotkeyWindow = new HotkeyWindow(OnHotkey, reapply.OnDisplayChange);
-        _tray = new TrayManager(store, _hotkeyWindow, OnOpenSettings, OnExitApp);
-        _tray.RegisterHotkeys();
+            _hotkeyWindow = new HotkeyWindow(OnHotkey, reapply.OnDisplayChange);
+            _hotkeyWindow.ShowSettingsRequested += OnOpenSettings;   // a second launch opens Settings
+            _tray = new TrayManager(store, _hotkeyWindow, OnOpenSettings, OnExitApp);
+            _tray.RegisterHotkeys();
 
-        reapply.CheckAtStartup();
-        _ = NotifyIfPreviousRunCrashedAsync();
+            reapply.CheckAtStartup();
+            _ = NotifyIfPreviousRunCrashedAsync();
+        }
+        catch (Exception ex)
+        {
+            // Otherwise the app just vanishes and the Store records a crash with no detail.
+            Support.ShowStartupFailure(ex, store);
+            try { _tray?.Dispose(); _hotkeyWindow?.Dispose(); } catch { /* exiting anyway */ }
+            Exit();
+        }
     }
 
     // ── Previous-run crash notice ─────────────────────────────────────────────

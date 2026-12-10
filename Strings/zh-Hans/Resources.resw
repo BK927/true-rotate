@@ -264,4 +264,13 @@
     <value>诊断信息已复制。请粘贴到邮件中。如果没有打开邮件窗口,请发送至 {0}。</value>
   </data>
 
+  <data name="StartupFailedText" xml:space="preserve">
+    <value>TrueRotate 无法启动。\n\n{0}\n\n诊断信息已复制到剪贴板。请将其粘贴到发送至 {1} 的邮件或 GitHub Issue 中。</value>
+  </data>
+  <data name="StartupFailedTextNoCopy" xml:space="preserve">
+    <value>TrueRotate 无法启动。\n\n{0}\n\n请将此消息（截图也可以）发送至 {1}，或在 GitHub 上提交 Issue。</value>
+  </data>
+  <data name="TrayMissingText" xml:space="preserve">
+    <value>TrueRotate 正在运行，但 Windows 未允许它在任务栏中添加图标。快捷键和自动重新应用仍可正常使用。要打开设置，请从“开始”菜单再次启动 TrueRotate。</value>
+  </data>
 </root>

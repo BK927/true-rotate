@@ -264,4 +264,13 @@
     <value>Diagnostic copié. Collez-le dans l'e-mail. Si aucune fenêtre d'e-mail ne s'est ouverte, écrivez à {0}.</value>
   </data>
 
+  <data name="StartupFailedText" xml:space="preserve">
+    <value>TrueRotate n'a pas pu démarrer.\n\n{0}\n\nLe rapport de diagnostic a été copié dans le presse-papiers. Collez-le dans un e-mail à {1} ou dans un ticket GitHub.</value>
+  </data>
+  <data name="StartupFailedTextNoCopy" xml:space="preserve">
+    <value>TrueRotate n'a pas pu démarrer.\n\n{0}\n\nEnvoyez ce message (une capture d'écran suffit) à {1}, ou ouvrez un ticket GitHub.</value>
+  </data>
+  <data name="TrayMissingText" xml:space="preserve">
+    <value>TrueRotate est en cours d'exécution, mais Windows ne l'a pas autorisé à ajouter son icône à la barre des tâches. Les raccourcis clavier et la réapplication automatique fonctionnent toujours. Pour ouvrir les paramètres, relancez TrueRotate depuis le menu Démarrer.</value>
+  </data>
 </root>

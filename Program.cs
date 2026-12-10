@@ -20,20 +20,52 @@ internal static class Program
         }
 
         // ── Tray mode ──────────────────────────────────────────────────────
-        bool createdNew;
-        using var mutex = new Mutex(initiallyOwned: true, @"Global\TrueRotate_singleton", out createdNew);
-        if (!createdNew)
-            return;  // Another instance is already running.
-
-        WinRT.ComWrappersSupport.InitializeComWrappers();
-        Application.Start(static (p) =>
+        // One instance per sign-in session. Local\, not Global\: another user's session
+        // holding a Global\ mutex made opening it throw UnauthorizedAccessException here,
+        // and each signed-in user should get their own tray app anyway.
+        Mutex? mutex = null;
+        try
         {
-            var context = new Microsoft.UI.Dispatching.DispatcherQueueSynchronizationContext(
-                Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread());
-            SynchronizationContext.SetSynchronizationContext(context);
+            mutex = new Mutex(initiallyOwned: true, @"Local\TrueRotate_singleton", out bool createdNew);
+            if (!createdNew)
+            {
+                // Already running: bring up its Settings instead of silently doing nothing.
+                if (!HotkeyWindow.SignalRunningInstance())
+                    Log.Warn("Second launch: running instance not found");
+                mutex.Dispose();
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Single-instance check failed; starting anyway", ex);
+        }
 
-            _ = new App();
-        });
+        try
+        {
+            WinRT.ComWrappersSupport.InitializeComWrappers();
+            Application.Start(static (p) =>
+            {
+                var context = new Microsoft.UI.Dispatching.DispatcherQueueSynchronizationContext(
+                    Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread());
+                SynchronizationContext.SetSynchronizationContext(context);
+
+                try { _ = new App(); }
+                catch (Exception ex)
+                {
+                    Support.ShowStartupFailure(ex, null);
+                    Environment.Exit(1);
+                }
+            });
+        }
+        catch (Exception ex)
+        {
+            Support.ShowStartupFailure(ex, null);
+        }
+        finally
+        {
+            mutex?.Dispose();   // also keeps it alive (and held) for the whole run
+        }
     }
 
     // ── CLI commands ───────────────────────────────────────────────────────────

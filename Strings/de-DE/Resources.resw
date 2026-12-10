@@ -264,4 +264,13 @@
     <value>Diagnoseinfos kopiert. Fügen Sie sie in die E-Mail ein. Falls sich kein E-Mail-Fenster geöffnet hat, schreiben Sie an {0}.</value>
   </data>
 
+  <data name="StartupFailedText" xml:space="preserve">
+    <value>TrueRotate konnte nicht gestartet werden.\n\n{0}\n\nDer Diagnosebericht wurde in die Zwischenablage kopiert. Bitte in eine E-Mail an {1} oder in ein GitHub-Issue einfügen und senden.</value>
+  </data>
+  <data name="StartupFailedTextNoCopy" xml:space="preserve">
+    <value>TrueRotate konnte nicht gestartet werden.\n\n{0}\n\nBitte diese Meldung (ein Screenshot genügt) an {1} senden oder ein GitHub-Issue erstellen.</value>
+  </data>
+  <data name="TrayMissingText" xml:space="preserve">
+    <value>TrueRotate läuft, aber Windows hat das Hinzufügen des Symbols zur Taskleiste nicht zugelassen. Tastenkürzel und automatisches Wiederherstellen funktionieren weiterhin. Zum Öffnen der Einstellungen TrueRotate erneut über das Startmenü starten.</value>
+  </data>
 </root>

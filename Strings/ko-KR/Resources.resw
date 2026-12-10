@@ -264,4 +264,13 @@
     <value>진단 정보를 복사했습니다. 메일에 붙여 넣으세요. 메일 창이 열리지 않았다면 {0}(으)로 보내 주세요.</value>
   </data>
 
+  <data name="StartupFailedText" xml:space="preserve">
+    <value>TrueRotate를 시작하지 못했습니다.\n\n{0}\n\n진단 정보를 클립보드에 복사했습니다. {1}로 보내는 이메일이나 GitHub 이슈에 붙여 넣어 보내 주세요.</value>
+  </data>
+  <data name="StartupFailedTextNoCopy" xml:space="preserve">
+    <value>TrueRotate를 시작하지 못했습니다.\n\n{0}\n\n이 메시지를 {1}로 보내 주시거나(스크린샷도 괜찮습니다) GitHub 이슈를 남겨 주세요.</value>
+  </data>
+  <data name="TrayMissingText" xml:space="preserve">
+    <value>TrueRotate가 실행 중이지만, Windows가 작업 표시줄에 아이콘을 추가하지 못하게 했습니다. 단축키와 자동 재적용은 그대로 작동합니다. 설정을 열려면 시작 메뉴에서 TrueRotate를 한 번 더 실행하세요.</value>
+  </data>
 </root>

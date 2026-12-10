@@ -264,4 +264,13 @@
     <value>Diagnóstico copiado. Pégalo en el correo. Si no se abrió ninguna ventana de correo, escribe a {0}.</value>
   </data>
 
+  <data name="StartupFailedText" xml:space="preserve">
+    <value>TrueRotate no se pudo iniciar.\n\n{0}\n\nEl informe de diagnóstico se ha copiado al portapapeles. Pégalo en un correo a {1} o en una incidencia de GitHub.</value>
+  </data>
+  <data name="StartupFailedTextNoCopy" xml:space="preserve">
+    <value>TrueRotate no se pudo iniciar.\n\n{0}\n\nEnvía este mensaje (vale una captura de pantalla) a {1}, o abre una incidencia en GitHub.</value>
+  </data>
+  <data name="TrayMissingText" xml:space="preserve">
+    <value>TrueRotate se está ejecutando, pero Windows no le permitió añadir su icono a la barra de tareas. Los atajos de teclado y la reaplicación automática siguen funcionando. Para abrir la configuración, vuelve a iniciar TrueRotate desde el menú Inicio.</value>
+  </data>
 </root>

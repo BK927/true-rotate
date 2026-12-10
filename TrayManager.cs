@@ -1,4 +1,5 @@
 using H.NotifyIcon.Core;
+using Microsoft.UI.Dispatching;
 using Windows.Win32;
 using Windows.Win32.UI.Input.KeyboardAndMouse;
 
@@ -18,8 +19,15 @@ internal sealed class TrayManager : IDisposable
     private const int HkLeft  = 4;  // → 270°
     private const int HkCycle = 5;  // → next orientation (cycle 0→90→180→270)
 
-    private readonly TrayIcon         _icon;
+    private const string IconName = "TrueRotate";
+    private const int    IconRetryIntervalSec = 5;
+    private const int    IconRetryCount       = 24;   // ~2 minutes, then tell the user once
+
+    private TrayIcon?                    _icon;       // null while Windows hasn't accepted one
     private readonly System.Drawing.Icon? _iconImage;
+    private readonly nint                _iconHandle;
+    private readonly DispatcherQueueTimer _iconRetry;
+    private int                          _iconRetriesLeft;
     private readonly HotkeyWindow     _hotkeyWindow;
     private readonly OrientationStore _store;
     private readonly Action           _openSettings;
@@ -41,33 +49,115 @@ internal sealed class TrayManager : IDisposable
         _openSettings = openSettings;
         _exitApp      = exitApp;
 
-        _iconImage = LoadAppIcon();
-        _icon = new TrayIcon("TrueRotate");
-        _icon.UpdateToolTip("TrueRotate");
-        _icon.UpdateIcon(_iconImage?.Handle ?? CreateFallbackIconHandle());
-        _icon.Create();
+        _iconImage  = LoadAppIcon();
+        _iconHandle = _iconImage?.Handle ?? CreateFallbackIconHandle();
 
-        // Hook mouse events via the MessageWindow
-        _icon.MessageWindow.MouseEventReceived += OnMouseEvent;
+        _iconRetry = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread().CreateTimer();
+        _iconRetry.Interval = TimeSpan.FromSeconds(IconRetryIntervalSec);
+        _iconRetry.Tick += (_, _) => RetryIcon();
 
         // The core TrayIcon (unlike the WinUI TaskbarIcon wrapper) does not re-add
         // itself when Explorer restarts; without this the icon vanishes and Settings
-        // becomes unreachable while hotkeys keep working.
-        _icon.MessageWindow.TaskbarCreated += OnTaskbarCreated;
+        // becomes unreachable while hotkeys keep working. Also fires at sign-in once
+        // the taskbar is up, which covers starting before it.
+        _hotkeyWindow.TaskbarCreated += OnTaskbarCreated;
+
+        if (!TryAddIcon("startup"))
+        {
+            // Never fatal: rotation, hotkeys and auto-reapply don't need the icon.
+            _iconRetriesLeft = IconRetryCount;
+            _iconRetry.Start();
+        }
     }
 
-    private void OnTaskbarCreated(object? sender, EventArgs e)
+    // ── Tray icon ─────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Adds the tray icon; returns false (caller retries) instead of throwing.
+    /// TrayIcon.Create() throws when Shell_NotifyIcon fails, and up to 1.0.4.0 that ended
+    /// the app at startup (a XAML 0xc000027b crash, "Uncategorized" in Partner Center).
+    /// Seen for real when the taskbar isn't there yet, e.g. a start at sign-in.
+    /// The icon normally uses a GUID derived from the app name, so Windows keeps the
+    /// user's "show on taskbar" choice across updates. Windows documents that such a GUID
+    /// is bound to the first exe path that used it and refused from other paths unless
+    /// both files carry the same Authenticode signature; ours isn't signed and every Store
+    /// update moves it. Windows 11 24H2 didn't enforce that in our tests, older Windows
+    /// may: if the taskbar is up and the app GUID is still refused, fall back to a GUID
+    /// derived from this exe's path.
+    /// </summary>
+    private bool TryAddIcon(string reason)
+    {
+        if (_icon is { IsCreated: true }) return true;
+        bool taskbarUp = FindWindowW("Shell_TrayWnd", null) != IntPtr.Zero;
+
+        var candidates = new (string label, Func<TrayIcon> create)[]
+        {
+            ("app GUID",  () => new TrayIcon(IconName)),
+            ("path GUID", () => new TrayIcon(TrayIcon.CreateUniqueGuidForProcessPath(Environment.ProcessPath ?? IconName))),
+        };
+
+        foreach (var (label, create) in candidates)
+        {
+            TrayIcon? icon = null;
+            try
+            {
+                icon = create();
+                icon.UpdateToolTip(IconName);
+                icon.UpdateIcon(_iconHandle);
+                icon.Create();
+                icon.MessageWindow.MouseEventReceived += OnMouseEvent;
+
+                _icon?.Dispose();
+                _icon = icon;
+                Log.Info($"Tray icon added ({label}, {reason})");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Log.Warn($"Tray icon refused ({label}, {reason}, taskbar {(taskbarUp ? "up" : "missing")}): {ex.Message}");
+                try { icon?.Dispose(); } catch { /* best-effort */ }
+                // No taskbar: any GUID would fail now, and the app GUID will work once it's
+                // up. Don't trade away the user's tray settings for nothing.
+                if (!taskbarUp) return false;
+            }
+        }
+        return false;
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern IntPtr FindWindowW(string lpClassName, string? lpWindowName);
+
+    private void RetryIcon()
+    {
+        if (TryAddIcon("retry")) { _iconRetry.Stop(); return; }
+        if (--_iconRetriesLeft > 0) return;
+
+        _iconRetry.Stop();
+        Log.Error("No tray icon after retries; running on hotkeys only");
+        // The taskbar may still come up later (TaskbarCreated); meanwhile say how to reach Settings.
+        Support.ShowMessage(L.Get("TrayMissingText"), error: false);
+    }
+
+    private void OnTaskbarCreated()
     {
         try
         {
-            _ = _icon.TryRemove();
-            _icon.Create();
-            Log.Info("Taskbar recreated (Explorer restart); tray icon re-added");
+            if (_icon is not null)
+            {
+                _ = _icon.TryRemove();
+                _icon.Create();
+                Log.Info("Taskbar recreated; tray icon re-added");
+                return;
+            }
         }
         catch (Exception ex)
         {
-            Log.Error("Re-adding tray icon after Explorer restart failed", ex);
+            Log.Warn($"Re-adding tray icon after taskbar restart failed: {ex.Message}");
+            try { _icon?.Dispose(); } catch { /* best-effort */ }
+            _icon = null;
         }
+
+        if (TryAddIcon("taskbar created")) _iconRetry.Stop();
     }
 
     /// <summary>Loads the embedded app icon (app_icon.ico); kept alive for the tray's lifetime.</summary>
@@ -102,19 +192,28 @@ internal sealed class TrayManager : IDisposable
 
     private void OnMouseEvent(object? sender, MessageWindow.MouseEventReceivedEventArgs e)
     {
-        switch (e.MouseEvent)
+        // Raised from the tray icon's native window procedure: an exception escaping it
+        // would end the process at once, without our handlers or WinUI's seeing it.
+        try
         {
-            case MouseEvent.IconRightMouseUp:
-                OpenContextMenu();
-                break;
-            case MouseEvent.IconLeftDoubleClick:
-                _openSettings();
-                break;
-            case MouseEvent.BalloonToolTipClicked:
-                var onClick = _balloonClick;
-                _balloonClick = null;
-                onClick?.Invoke();
-                break;
+            switch (e.MouseEvent)
+            {
+                case MouseEvent.IconRightMouseUp:
+                    OpenContextMenu();
+                    break;
+                case MouseEvent.IconLeftDoubleClick:
+                    _openSettings();
+                    break;
+                case MouseEvent.BalloonToolTipClicked:
+                    var onClick = _balloonClick;
+                    _balloonClick = null;
+                    onClick?.Invoke();
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"Tray {e.MouseEvent} handler failed", ex);
         }
     }
 
@@ -439,6 +538,7 @@ internal sealed class TrayManager : IDisposable
     public void ShowBalloon(string title, string text, Action? onClick = null)
     {
         _balloonClick = onClick;
+        if (_icon is null) { Log.Info($"No tray icon for balloon: {title}"); return; }
         try { _icon.ShowNotification(title, text); }
         catch { /* best-effort */ }
     }
@@ -447,8 +547,9 @@ internal sealed class TrayManager : IDisposable
 
     public void Dispose()
     {
+        _iconRetry.Stop();
         UnregisterHotkeys();
-        _icon.Dispose();
+        _icon?.Dispose();
         _iconImage?.Dispose();
     }
 

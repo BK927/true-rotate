@@ -6,21 +6,29 @@ using Windows.Win32.UI.WindowsAndMessaging;
 namespace TrueRotate;
 
 /// <summary>
-/// A hidden top-level Win32 window whose sole job is to receive WM_HOTKEY and
-/// WM_DISPLAYCHANGE messages and forward them to callbacks.
+/// A hidden top-level Win32 window that receives WM_HOTKEY, WM_DISPLAYCHANGE and two
+/// registered broadcast-style messages, and forwards them to callbacks:
+///   - "TaskbarCreated": Explorer's taskbar came up (sign-in) or restarted, so the tray
+///     icon can be (re-)added. Listened for here rather than on the tray icon's own
+///     window so it still arrives when no tray icon could be created yet.
+///   - <see cref="ShowSettingsMessage"/>: posted by a second launch of the app, which
+///     exits right away; the running instance opens Settings instead.
 ///
-/// Deliberately NOT a message-only (HWND_MESSAGE) window: message-only windows
-/// don't reliably receive WM_HOTKEY, which is a queued thread message dispatched
-/// to a normal window via the message loop.
+/// Deliberately NOT a message-only (HWND_MESSAGE) window: message-only windows don't
+/// reliably receive WM_HOTKEY and never receive broadcasts such as TaskbarCreated.
 /// </summary>
 internal sealed class HotkeyWindow : IDisposable
 {
+    public const string ClassName           = "TrueRotate_HotkeyWindow";
+    public const string ShowSettingsMessage = "TrueRotate.ShowSettings";
+
     private const uint WM_HOTKEY        = 0x0312;
     private const uint WM_DISPLAYCHANGE = 0x007E;
-    private const uint WM_DESTROY       = 0x0002;
 
     private readonly Action<int> _onHotkey;
     private readonly Action      _onDisplayChange;
+    private readonly uint        _wmTaskbarCreated;
+    private readonly uint        _wmShowSettings;
 
     // Keep the delegate alive for the lifetime of the window — prevents GC
     private readonly WNDPROC _wndProcDelegate;
@@ -29,19 +37,41 @@ internal sealed class HotkeyWindow : IDisposable
 
     public HWND HWND => _hwnd;
 
+    /// <summary>Explorer's taskbar was (re)created.</summary>
+    public event Action? TaskbarCreated;
+
+    /// <summary>Another launch of TrueRotate asked this instance to open Settings.</summary>
+    public event Action? ShowSettingsRequested;
+
     public HotkeyWindow(Action<int> onHotkey, Action onDisplayChange)
     {
-        _onHotkey        = onHotkey;
-        _onDisplayChange = onDisplayChange;
-        _wndProcDelegate = WndProc;
+        _onHotkey         = onHotkey;
+        _onDisplayChange  = onDisplayChange;
+        _wndProcDelegate  = WndProc;
+        _wmTaskbarCreated = RegisterWindowMessageW("TaskbarCreated");
+        _wmShowSettings   = RegisterWindowMessageW(ShowSettingsMessage);
 
         CreateHiddenWindow();
     }
 
+    /// <summary>
+    /// Called by a second launch: asks the already-running instance (in this session) to
+    /// open Settings. Returns false if no running instance was found.
+    /// </summary>
+    public static bool SignalRunningInstance()
+    {
+        IntPtr hwnd = FindWindowW(ClassName, null);
+        if (hwnd == IntPtr.Zero) return false;
+
+        // We were just launched by the user, so we may hand our foreground right to the
+        // running instance; otherwise Windows keeps its Settings window in the background.
+        if (GetWindowThreadProcessId(hwnd, out uint pid) != 0)
+            AllowSetForegroundWindow(pid);
+        return PostMessageW(hwnd, RegisterWindowMessageW(ShowSettingsMessage), IntPtr.Zero, IntPtr.Zero);
+    }
+
     private unsafe void CreateHiddenWindow()
     {
-        const string ClassName = "TrueRotate_HotkeyWindow";
-
         HINSTANCE hInst = PInvoke.GetModuleHandle((PCWSTR)null);
 
         fixed (char* pClassName = ClassName)
@@ -81,16 +111,29 @@ internal sealed class HotkeyWindow : IDisposable
 
     private LRESULT WndProc(HWND hwnd, uint msg, WPARAM wParam, LPARAM lParam)
     {
-        if (msg == WM_HOTKEY)
+        // This runs as a native callback: an exception escaping it would end the process
+        // at once, without our handlers or WinUI's seeing it. Log and keep running.
+        try
         {
-            _onHotkey((int)(nuint)wParam);
-            return new LRESULT(0);
-        }
+            if (msg == WM_HOTKEY)
+            {
+                _onHotkey((int)(nuint)wParam);
+                return new LRESULT(0);
+            }
 
-        if (msg == WM_DISPLAYCHANGE)
+            if (msg == WM_DISPLAYCHANGE)
+                _onDisplayChange();   // then DefWindowProc finishes the system's own handling
+            else if (msg == _wmTaskbarCreated && _wmTaskbarCreated != 0)
+                TaskbarCreated?.Invoke();
+            else if (msg == _wmShowSettings && _wmShowSettings != 0)
+            {
+                ShowSettingsRequested?.Invoke();
+                return new LRESULT(0);
+            }
+        }
+        catch (Exception ex)
         {
-            _onDisplayChange();
-            // Fall through to DefWindowProc so the system finishes its own handling.
+            Log.Error($"Window message 0x{msg:X4} handler failed", ex);
         }
 
         return PInvoke.DefWindowProc(hwnd, msg, wParam, lParam);
@@ -104,4 +147,21 @@ internal sealed class HotkeyWindow : IDisposable
             _hwnd = default;
         }
     }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint RegisterWindowMessageW(string lpString);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr FindWindowW(string lpClassName, string? lpWindowName);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool PostMessageW(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool AllowSetForegroundWindow(uint processId);
 }

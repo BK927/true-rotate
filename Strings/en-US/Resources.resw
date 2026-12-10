@@ -281,4 +281,13 @@
     <value>Diagnostics copied. Paste them into the email. If no email window opened, write to {0}.</value>
   </data>
 
+  <data name="StartupFailedText" xml:space="preserve">
+    <value>TrueRotate couldn't start.\n\n{0}\n\nThe diagnostic report has been copied to the clipboard. Please paste it into an email to {1}, or into a GitHub issue.</value>
+  </data>
+  <data name="StartupFailedTextNoCopy" xml:space="preserve">
+    <value>TrueRotate couldn't start.\n\n{0}\n\nPlease send this message (a screenshot is fine) to {1}, or open a GitHub issue.</value>
+  </data>
+  <data name="TrayMissingText" xml:space="preserve">
+    <value>TrueRotate is running, but Windows didn't let it add its icon to the taskbar. Hotkeys and automatic re-apply still work. To open Settings, start TrueRotate again from the Start menu.</value>
+  </data>
 </root>
