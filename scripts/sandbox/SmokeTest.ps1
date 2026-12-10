@@ -14,6 +14,7 @@
 param(
     [int]$AliveSec = 20,
     [string]$Language,   # e.g. zh-Hans-CN: puts this first in the user's language list
+    [string]$Culture,    # e.g. es-AR: the user's regional format (decimal comma etc.)
     [switch]$NoSettings  # skip the Settings window check
 )
 
@@ -125,6 +126,25 @@ function Test-Settings([System.Diagnostics.Process]$proc) {
 try {
     $result.dotnetRuntimeOnMachine = Test-Path "$env:ProgramFiles\dotnet\shared\Microsoft.NETCore.App"
 
+    # Optional update scenario: run an older version first from another folder, the way
+    # a Store update leaves the previous version's install path behind.
+    $oldMsix = Get-ChildItem (Join-Path $in 'old') -Filter *.msix -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($oldMsix) {
+        $result.stage = 'previous-version'
+        $oldDir = 'C:\trs\pkg-old'
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [System.IO.Compression.ZipFile]::ExtractToDirectory($oldMsix.FullName, $oldDir)
+        Add-AppxPackage -Register (Join-Path $oldDir 'AppxManifest.xml')
+        $oldPkg = Get-AppxPackage -Name 'BK927.TrueRotate'
+        $result.previousVersion = $oldPkg.Version
+        Start-Process "shell:AppsFolder\$($oldPkg.PackageFamilyName)!TrueRotate"
+        Start-Sleep -Seconds 10   # long enough to put its tray icon up
+        $result.previousAlive = [bool](Get-Process -Name TrueRotate -ErrorAction SilentlyContinue)
+        # The Store closes the running app before updating it.
+        Get-Process -Name TrueRotate -ErrorAction SilentlyContinue | Stop-Process -Force
+        Start-Sleep -Seconds 2
+    }
+
     $result.stage = 'register'
     $msix = Get-ChildItem $in -Filter *.msix | Select-Object -First 1
     $pkgDir = 'C:\trs\pkg'
@@ -147,6 +167,14 @@ try {
         Set-WinUserLanguageList -LanguageList $list -Force 3>$null
         $after = Get-WinUserLanguageList
         $result.languageList = ($after | ForEach-Object { $_.LanguageTag }) -join ','
+    }
+
+    if ($Culture) {
+        $result.stage = 'culture'
+        Set-Culture $Culture
+        # Get-Culture reports this already-running PowerShell's culture; the setting
+        # that the app (started below) picks up is the user's locale in the registry.
+        $result.culture = (Get-ItemProperty 'HKCU:\Control Panel\International').LocaleName
     }
 
     $result.stage = 'launch'

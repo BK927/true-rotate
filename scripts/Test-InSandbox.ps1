@@ -17,11 +17,18 @@
 .EXAMPLE
   .\scripts\Test-InSandbox.ps1
   .\scripts\Test-InSandbox.ps1 -Language zh-Hans-CN
+  .\scripts\Test-InSandbox.ps1 -Language ja-JP -Culture ja-JP
+  .\scripts\Test-InSandbox.ps1 -Culture es-AR   # comma decimal separator
 #>
 param(
     # Defaults to AppPackages\TrueRotate_<manifest version>_x64.msixupload.
     [string]$Path,
     [string]$Language,
+    # Regional format (numbers, dates), e.g. es-AR; -Language only changes the UI language.
+    [string]$Culture,
+    # Install and run this older package first, then update to -Path, like a Store
+    # update does (the app's install folder changes between versions).
+    [string]$UpgradeFrom,
     [int]$AliveSec = 20,
     [int]$TimeoutSec = 600,
     # Only check that the app starts; skip opening Settings.
@@ -46,14 +53,22 @@ $inDir  = New-Item -ItemType Directory -Force (Join-Path $work 'in')
 $outDir = New-Item -ItemType Directory -Force (Join-Path $work 'out')
 
 # Hand the sandbox the bare .msix (unwrap a .msixupload) plus the in-sandbox script.
-if ($Path -like '*.msixupload') {
-    $zip = [System.IO.Compression.ZipFile]::OpenRead($Path)
-    try {
-        $entry = $zip.Entries | Where-Object { $_.FullName -like '*.msix' } | Select-Object -First 1
-        [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $inDir $entry.Name))
-    } finally { $zip.Dispose() }
-} else {
-    Copy-Item $Path $inDir
+function Copy-Msix([string]$from, [string]$toDir) {
+    if ($from -like '*.msixupload') {
+        $zip = [System.IO.Compression.ZipFile]::OpenRead($from)
+        try {
+            $entry = $zip.Entries | Where-Object { $_.FullName -like '*.msix' } | Select-Object -First 1
+            [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $toDir $entry.Name))
+        } finally { $zip.Dispose() }
+    } else {
+        Copy-Item $from $toDir
+    }
+}
+Copy-Msix $Path $inDir
+if ($UpgradeFrom) {
+    $UpgradeFrom = (Resolve-Path $UpgradeFrom).Path
+    Copy-Msix $UpgradeFrom (New-Item -ItemType Directory -Force (Join-Path $inDir 'old'))
+    Write-Host "Upgrading from $UpgradeFrom"
 }
 Copy-Item (Join-Path $PSScriptRoot 'sandbox\SmokeTest.ps1') $inDir
 
@@ -95,6 +110,7 @@ try {
 
     $cmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\trs\in\SmokeTest.ps1 -AliveSec $AliveSec"
     if ($Language) { $cmd += " -Language $Language" }
+    if ($Culture) { $cmd += " -Culture $Culture" }
     if ($NoSettings) { $cmd += ' -NoSettings' }
     Write-Host 'Installing and launching the app in the sandbox...'
     wsb exec --id $id -r ExistingLogin -c $cmd | Out-Null
