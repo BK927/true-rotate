@@ -435,6 +435,17 @@ public sealed partial class SettingsWindow : Window
 
     private void OnSave(object sender, RoutedEventArgs e)
     {
+        // A XAML event handler: an exception escaping it ends the whole app.
+        try { Save(); }
+        catch (Exception ex)
+        {
+            Log.Error("Saving settings failed", ex);
+            ShowError(ex.Message);
+        }
+    }
+
+    private void Save()
+    {
         // Global hotkeys are mandatory → must be valid.
         foreach (var s in _slots.Where(s => !s.Optional))
         {
@@ -475,7 +486,8 @@ public sealed partial class SettingsWindow : Window
         // Persist each connected monitor's set (disconnected monitors are left untouched).
         foreach (var grp in _slots.Where(s => s.DevicePath is not null).GroupBy(s => s.DevicePath!))
         {
-            var byDeg = grp.ToDictionary(s => s.Degrees, s => s.Working);
+            // DevicePaths are unique (DisplayService), but never let a duplicate throw here.
+            var byDeg = grp.GroupBy(s => s.Degrees).ToDictionary(d => d.Key, d => d.First().Working);
             _store.SetMonitorHotkeys(grp.Key, new HotkeyBindings
             {
                 Rotate0   = Pick(byDeg, 0),

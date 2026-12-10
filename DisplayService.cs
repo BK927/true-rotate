@@ -147,12 +147,24 @@ public static class DisplayService
     {
         var (paths, _) = QueryActive();
         var result = new List<MonitorInfo>(paths.Length);
+        var seenPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         for (int i = 0; i < paths.Length; i++)
         {
             var path = paths[i];
             string friendlyName = GetTargetName(path, out string devicePath);
             string gdiDeviceName = GetSourceGdiDeviceName(path);
+
+            // DevicePath keys saved rotations and per-monitor hotkeys, so it must be unique.
+            // Some displays (virtual, indirect, wireless, or a failed name lookup) report none,
+            // and two such monitors sharing "" made Settings → Save throw. Give them an id from
+            // adapter + target instead: unique now, though it may change after a reboot.
+            if (string.IsNullOrEmpty(devicePath) || !seenPaths.Add(devicePath))
+            {
+                devicePath = $"{devicePath}#TrueRotate-target-" +
+                             $"{path.targetInfo.adapterId.HighPart:X8}{path.targetInfo.adapterId.LowPart:X8}-{path.targetInfo.id}";
+                seenPaths.Add(devicePath);
+            }
 
             result.Add(new MonitorInfo
             {
