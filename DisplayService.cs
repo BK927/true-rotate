@@ -79,7 +79,7 @@ public static class DisplayService
         return (paths, modes);
     }
 
-    private static unsafe string GetTargetName(DISPLAYCONFIG_PATH_INFO path, out string devicePath)
+    private static unsafe string GetTargetName(DISPLAYCONFIG_PATH_INFO path, int index, out string devicePath)
     {
         var info = new DISPLAYCONFIG_TARGET_DEVICE_NAME();
         info.header.type = DISPLAYCONFIG_DEVICE_INFO_TYPE.DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME;
@@ -89,14 +89,31 @@ public static class DisplayService
 
         int errRaw = PInvoke.DisplayConfigGetDeviceInfo(ref info.header);
 
-        if (errRaw == 0 /* ERROR_SUCCESS */)
-        {
-            devicePath = info.monitorDevicePath.ToString();
-            return info.monitorFriendlyDeviceName.ToString();
-        }
+        devicePath = errRaw == 0 /* ERROR_SUCCESS */ ? info.monitorDevicePath.ToString() : "";
+        string name = errRaw == 0 ? info.monitorFriendlyDeviceName.ToString() : "";
 
-        devicePath = "";
-        return $"Monitor {path.targetInfo.id}";
+        // Built-in laptop panels (and some virtual or indirect displays) succeed but report
+        // an empty friendly name, which left the tray submenu and the Settings section
+        // for that monitor untitled. Name those, and failed lookups, ourselves.
+        return string.IsNullOrWhiteSpace(name)
+            ? FallbackName(path.targetInfo.outputTechnology, index)
+            : name;
+    }
+
+    /// <summary>
+    /// "Built-in display" for an internal panel, otherwise "Monitor N" (N = 1-based position
+    /// in the active path list, i.e. the CLI's index + 1).
+    /// </summary>
+    private static string FallbackName(DISPLAYCONFIG_VIDEO_OUTPUT_TECHNOLOGY tech, int index)
+    {
+        bool builtIn = tech is DISPLAYCONFIG_VIDEO_OUTPUT_TECHNOLOGY.DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INTERNAL
+                            or DISPLAYCONFIG_VIDEO_OUTPUT_TECHNOLOGY.DISPLAYCONFIG_OUTPUT_TECHNOLOGY_DISPLAYPORT_EMBEDDED
+                            or DISPLAYCONFIG_VIDEO_OUTPUT_TECHNOLOGY.DISPLAYCONFIG_OUTPUT_TECHNOLOGY_UDI_EMBEDDED;
+        string key = builtIn ? "MonitorBuiltIn" : "MonitorNumbered";
+        string format = L.Get(key);
+        if (format == key) format = builtIn ? "Built-in display" : "Monitor {0}";   // resources unavailable
+        try { return string.Format(format, index + 1); }
+        catch (FormatException) { return format; }
     }
 
     private static unsafe string GetSourceGdiDeviceName(DISPLAYCONFIG_PATH_INFO path)
@@ -152,7 +169,7 @@ public static class DisplayService
         for (int i = 0; i < paths.Length; i++)
         {
             var path = paths[i];
-            string friendlyName = GetTargetName(path, out string devicePath);
+            string friendlyName = GetTargetName(path, i, out string devicePath);
             string gdiDeviceName = GetSourceGdiDeviceName(path);
 
             // DevicePath keys saved rotations and per-monitor hotkeys, so it must be unique.

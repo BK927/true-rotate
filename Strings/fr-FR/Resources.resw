@@ -273,4 +273,10 @@
   <data name="TrayMissingText" xml:space="preserve">
     <value>TrueRotate est en cours d'exécution, mais Windows ne l'a pas autorisé à ajouter son icône à la barre des tâches. Les raccourcis clavier et la réapplication automatique fonctionnent toujours. Pour ouvrir les paramètres, relancez TrueRotate depuis le menu Démarrer.</value>
   </data>
+  <data name="MonitorBuiltIn" xml:space="preserve">
+    <value>Écran intégré</value>
+  </data>
+  <data name="MonitorNumbered" xml:space="preserve">
+    <value>Écran {0}</value>
+  </data>
 </root>

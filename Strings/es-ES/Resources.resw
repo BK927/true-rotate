@@ -273,4 +273,10 @@
   <data name="TrayMissingText" xml:space="preserve">
     <value>TrueRotate se está ejecutando, pero Windows no le permitió añadir su icono a la barra de tareas. Los atajos de teclado y la reaplicación automática siguen funcionando. Para abrir la configuración, vuelve a iniciar TrueRotate desde el menú Inicio.</value>
   </data>
+  <data name="MonitorBuiltIn" xml:space="preserve">
+    <value>Pantalla integrada</value>
+  </data>
+  <data name="MonitorNumbered" xml:space="preserve">
+    <value>Monitor {0}</value>
+  </data>
 </root>

@@ -290,4 +290,12 @@
   <data name="TrayMissingText" xml:space="preserve">
     <value>TrueRotate is running, but Windows didn't let it add its icon to the taskbar. Hotkeys and automatic re-apply still work. To open Settings, start TrueRotate again from the Start menu.</value>
   </data>
+  <data name="MonitorBuiltIn" xml:space="preserve">
+    <value>Built-in display</value>
+    <comment>Shown for a built-in laptop panel when Windows reports no monitor name.</comment>
+  </data>
+  <data name="MonitorNumbered" xml:space="preserve">
+    <value>Monitor {0}</value>
+    <comment>Shown for a monitor Windows reports no name for. {0} = its number (1, 2, ...).</comment>
+  </data>
 </root>

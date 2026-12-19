@@ -273,4 +273,10 @@
   <data name="TrayMissingText" xml:space="preserve">
     <value>TrueRotate가 실행 중이지만, Windows가 작업 표시줄에 아이콘을 추가하지 못하게 했습니다. 단축키와 자동 재적용은 그대로 작동합니다. 설정을 열려면 시작 메뉴에서 TrueRotate를 한 번 더 실행하세요.</value>
   </data>
+  <data name="MonitorBuiltIn" xml:space="preserve">
+    <value>내장 디스플레이</value>
+  </data>
+  <data name="MonitorNumbered" xml:space="preserve">
+    <value>모니터 {0}</value>
+  </data>
 </root>

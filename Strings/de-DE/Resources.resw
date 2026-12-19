@@ -273,4 +273,10 @@
   <data name="TrayMissingText" xml:space="preserve">
     <value>TrueRotate läuft, aber Windows hat das Hinzufügen des Symbols zur Taskleiste nicht zugelassen. Tastenkürzel und automatisches Wiederherstellen funktionieren weiterhin. Zum Öffnen der Einstellungen TrueRotate erneut über das Startmenü starten.</value>
   </data>
+  <data name="MonitorBuiltIn" xml:space="preserve">
+    <value>Integrierter Bildschirm</value>
+  </data>
+  <data name="MonitorNumbered" xml:space="preserve">
+    <value>Monitor {0}</value>
+  </data>
 </root>
