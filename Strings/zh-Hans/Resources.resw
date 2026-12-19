@@ -273,4 +273,10 @@
   <data name="TrayMissingText" xml:space="preserve">
     <value>TrueRotate 正在运行，但 Windows 未允许它在任务栏中添加图标。快捷键和自动重新应用仍可正常使用。要打开设置，请从“开始”菜单再次启动 TrueRotate。</value>
   </data>
+  <data name="MonitorBuiltIn" xml:space="preserve">
+    <value>内置显示器</value>
+  </data>
+  <data name="MonitorNumbered" xml:space="preserve">
+    <value>显示器 {0}</value>
+  </data>
 </root>

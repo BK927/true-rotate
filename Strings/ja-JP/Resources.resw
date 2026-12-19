@@ -273,4 +273,10 @@
   <data name="TrayMissingText" xml:space="preserve">
     <value>TrueRotate は実行中ですが、Windows がタスク バーへのアイコンの追加を許可しませんでした。ホットキーと自動再適用は引き続き動作します。設定を開くには、スタート メニューから TrueRotate をもう一度起動してください。</value>
   </data>
+  <data name="MonitorBuiltIn" xml:space="preserve">
+    <value>内蔵ディスプレイ</value>
+  </data>
+  <data name="MonitorNumbered" xml:space="preserve">
+    <value>モニター {0}</value>
+  </data>
 </root>
